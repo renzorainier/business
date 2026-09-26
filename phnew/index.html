@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Province Conquest — TikTok Live Tug-of-War</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Poppins:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div id="aurora">
+  <div class="b1"></div><div class="b2"></div><div class="b3"></div>
+</div>
+<div id="flashOverlay"></div>
+<div id="bigCallout"></div>
+
+<div class="app-split">
+  <!-- LEFT PANEL (Stream view window capture) -->
+  <div class="left-panel">
+
+    <div class="map-panel">
+      <div class="status-chip"><b id="guessNum">0</b> guessed · <span id="chatVoteChip">0</span> votes</div>
+
+      <!-- GOAL + 5-SECOND VOTE CLOCK, combined into one compact top-right widget -->
+      <div id="goalTimer">
+        <div id="goalMini">
+          <span id="conquestLabel">0/50</span>
+          <div id="conquestTrack"><div id="conquestFill"></div></div>
+        </div>
+        <div id="voteCountdown"><span>VOTE</span><b>5</b></div>
+      </div>
+
+      <!-- TOP 3 LIVE LEADERBOARD -->
+      <div id="voteBoard">
+        <div class="eyebrow">TOP 3 · CHAT VOTES <span id="voteTotal">0 votes</span></div>
+        <div id="voteBoardList"><div class="vote-empty">Type a province in chat…</div></div>
+      </div>
+
+      <div id="streamGameOver" class="stream-game-over">
+        <strong id="streamGameOverTitle"></strong>
+        <span id="streamGameOverSub"></span>
+        <button id="streamRestartBtn" type="button">RUN IT AGAIN</button>
+      </div>
+
+      <div id="mapwrap">
+        <div id="mapviewport">
+          <svg id="map" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg"></svg>
+        </div>
+        <div id="provincePopup"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT PANEL (Backend Controls / UI) -->
+  <div class="right-panel">
+    <div class="modebar">
+      <div id="socketStatus" class="socket-status off">● CONNECTING…</div>
+      <button id="newGameBtn">🎲 Reroll Target</button>
+    </div>
+    <div class="configbar">
+      <label>Vote window <select id="voteSecondsSelect">
+        <option value="3">3s</option>
+        <option value="5" selected>5s</option>
+        <option value="8">8s</option>
+        <option value="10">10s</option>
+      </select></label>
+      <label>Conquest goal <input id="conquestGoalInput" type="number" min="1" max="999" value="50"></label>
+      <button id="applyConfigBtn">Apply &amp; Restart</button>
+    </div>
+    <div class="theme-toggle-row">
+      <span>Interface theme</span>
+      <button id="themeToggle" type="button" aria-pressed="false">🌙 Dark mode</button>
+    </div>
+
+    <div class="card" style="position:relative;">
+      <div id="streakToast"></div>
+
+      <div id="heatMeterWrap" style="display:none;">
+        <div id="heatBar"><div id="heatKnob"></div></div>
+        <div id="heatLabel"></div>
+      </div>
+      <div id="controlHoverName"></div>
+      <div id="secretTarget">
+        <span class="target-label">SECRET TARGET · STREAMER ONLY</span>
+        <strong id="secretTargetName"></strong>
+        <div class="hint-group">
+          <div class="nearby-title">Nearby · steer closer</div>
+          <div id="nearbySuggestions"></div>
+        </div>
+        <div class="hint-group">
+          <div class="nearby-title">Medium · keep them searching</div>
+          <div id="mediumSuggestions"></div>
+        </div>
+        <div class="hint-group">
+          <div class="nearby-title">Far away · steer them off</div>
+          <div id="farSuggestions"></div>
+        </div>
+      </div>
+      <div style="text-align:right; margin-top:15px;"><button id="giveUpBtn">Skip this target</button></div>
+    </div>
+
+    <div class="card gift-test-card">
+      <div class="test-card-title">LOCAL TESTING <span>STREAMER ONLY</span></div>
+      <div class="gift-test-grid">
+        <button data-test-gift="Rose" class="gift-test helper">Rose · Eliminator</button>
+        <button data-test-gift="GG" class="gift-test troll">GG · Eraser</button>
+        <button data-test-gift="Perfume" class="gift-test troll">Perfume · Point Stealer</button>
+        <button data-test-gift="Money Gun" class="gift-test save">Money Gun · Wipeout</button>
+      </div>
+      <form id="chatSimForm" class="chat-sim" autocomplete="off">
+        <input id="chatSimInput" type="text" placeholder="Simulate a chat message… (e.g. palwan palwan cboo)">
+        <button type="submit">Send</button>
+      </form>
+      <button id="frenzyBtn" type="button" class="frenzy-btn">🐝 Simulate Chat Frenzy (preview a busy vote round)</button>
+    </div>
+
+    <div class="win-banner" id="winBanner">
+      <h3 id="winTitle">WE GOT IT! 🎉</h3>
+      <p id="winSub"></p>
+    </div>
+
+    <div class="card list-card">
+      <h2>Guesses (<span id="guessCount">0</span>)</h2>
+      <div id="guessList"></div>
+    </div>
+
+    <div class="card">
+      <h2>How to Play</h2>
+      <div class="legend"><span>Cold (Far)</span><div class="bar"></div><span>Hot (Near)</span></div>
+      <p style="font-size:12.5px; color:var(--text-dim); margin:10px 0 0; line-height:1.5; font-weight:600;">
+        Type a province name in chat. Every 5 seconds, the top vote gets guessed.<br><br>
+        <b>Green = far</b>, <b>Yellow = getting close</b>, <b>Red = very hot!</b><br>
+        Spam is okay — every message is another vote. Small typos are okay too.
+      </p>
+    </div>
+
+    <footer>
+      Boundaries from <a href="https://github.com/faeldon/philippines-json-maps" target="_blank" rel="noopener">philippines-json-maps</a> (PSGC 2023, PSA). Made for stream testing.
+    </footer>
+  </div>
+</div>
+
+<div id="flyLayer"></div>
+<div id="confettiLayer"></div>
+
+<script src="provinces-data.js"></script>
+<script src="gift-config.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

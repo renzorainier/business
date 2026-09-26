@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Province Guesser — Philippine Map Game</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800;9..144,900&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div id="aurora">
+  <div class="b1"></div><div class="b2"></div><div class="b3"></div>
+  <div class="cloudscape cloud-a"></div>
+  <div class="cloudscape cloud-b"></div>
+  <div class="cloudscape cloud-c"></div>
+</div>
+<div id="flashOverlay"></div>
+<div id="bigCallout"></div>
+
+<div class="app-split">
+  <!-- LEFT PANEL (Stream view window capture) -->
+  <div class="left-panel">
+
+    <div class="map-panel">
+      <div class="status-chip"><b id="guessNum">0</b> guessed <span id="streamTries">· Unlimited left</span></div>
+      <div id="pressureTimer">02:00</div>
+      <div id="scoreCounter" class="score-counter"><span id="winCount">WINS 0</span><span id="lossCount">LOSSES 0</span></div>
+      <div class="zoomctl">
+        <button id="zoomIn">+</button>
+        <button id="zoomOut">−</button>
+        <button id="zoomReset">⤾</button>
+      </div>
+      <div class="search-row map-search">
+        <form id="guessForm" autocomplete="off">
+          <input id="guessInput" type="text" placeholder="Guess a province..." />
+          <div id="suggestions"></div>
+        </form>
+      </div>
+      <div id="errorMsg"></div>
+      <div id="latestGuess">
+        <div class="eyebrow">LATEST GUESS</div>
+        <strong id="latestGuessName"></strong>
+        <div class="meta"><span id="latestGuessHeat"></span><span id="latestGuessDistance"></span></div>
+      </div>
+      <div id="streamSaveStatus" class="stream-save-status"></div>
+      <div id="streamGameOver" class="stream-game-over">
+        <strong id="streamGameOverTitle"></strong>
+        <span id="streamGameOverSub"></span>
+        <button id="streamRestartBtn" type="button">RESTART MAP</button>
+      </div>
+      <div id="mapwrap">
+        <div id="mapviewport">
+          <svg id="map" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg"></svg>
+        </div>
+        <div id="provincePopup"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT PANEL (Backend Controls / UI) -->
+  <div class="right-panel">
+    <div class="modebar">
+      <div class="pillgroup" id="triesGroup">
+        <button data-tries="0" class="active">Unlimited</button>
+        <button data-tries="6">6 Guesses</button>
+        <button data-tries="10">10 Guesses</button>
+      </div>
+      <button id="newGameBtn">🎲 New Game</button>
+    </div>
+    <div class="configbar">
+    <label>Max guesses <input id="maxGuessesInput" type="number" min="0" max="99" value="0"></label>
+    <label>Time <select id="roundTimeSelect">
+      <option value="60">01:00</option>
+      <option value="120" selected>02:00</option>
+      <option value="180">03:00</option>
+      <option value="300">05:00</option>
+      <option value="360">06:00</option>
+      <option value="600">10:00</option>
+      <option value="900">15:00</option>
+    </select></label>
+    <button id="applyConfigBtn">Apply &amp; Reset</button>
+    </div>
+    <div class="theme-toggle-row">
+      <span>Interface theme</span>
+      <button id="themeToggle" type="button" aria-pressed="false">🌙 Dark mode</button>
+    </div>
+
+    <div class="card" style="position:relative;">
+      <div id="streakToast"></div>
+      <div class="tries-row" id="triesRow" style="display:none;">
+        <span class="lbl"><span id="triesLeft">6</span> guesses left</span>
+        <div id="triesDots"></div>
+      </div>
+      
+      <div id="heatMeterWrap" style="display:none;">
+        <div id="heatBar"><div id="heatKnob"></div></div>
+        <div id="heatLabel"></div>
+      </div>
+      <div id="controlHoverName"></div>
+      <div id="secretTarget">
+        <span class="target-label">SECRET TARGET · STREAMER ONLY</span>
+        <strong id="secretTargetName"></strong>
+        <div class="hint-group">
+          <div class="nearby-title">Nearby · steer closer</div>
+          <div id="nearbySuggestions"></div>
+        </div>
+        <div class="hint-group">
+          <div class="nearby-title">Medium · keep them searching</div>
+          <div id="mediumSuggestions"></div>
+        </div>
+        <div class="hint-group">
+          <div class="nearby-title">Far away · steer them off</div>
+          <div id="farSuggestions"></div>
+        </div>
+      </div>
+      <div style="text-align:right; margin-top:15px;"><button id="giveUpBtn">Give Up (Show Answer)</button></div>
+    </div>
+
+<div class="card gift-test-card">
+      <div class="test-card-title">LOCAL TESTING <span>STREAMER ONLY</span></div>
+      <div class="gift-test-grid">
+        <!-- 1-Coin Tug of War -->
+        <button data-test-gift="Rose" class="gift-test helper">Rose -Cloud</button>
+        <button data-test-gift="GG" class="gift-test troll">GG +Cloud</button>
+        
+        <!-- The Hint Tiers -->
+        <button data-test-gift="Doughnut" class="gift-test hint">Doughnut · Island</button>
+        <button data-test-gift="Hand Heart" class="gift-test hint">Hand Heart · Region</button>
+        <button data-test-gift="Sunglasses" class="gift-test hint">Sunglasses · Radar</button>
+        
+        <!-- Save Token -->
+        <button data-test-gift="Money Gun" class="gift-test save">Money Gun · Save</button>
+      </div>
+    </div>
+
+    <div class="win-banner" id="winBanner">
+      <h3 id="winTitle">CORRECT! 🎉</h3>
+      <p id="winSub"></p>
+    </div>
+
+    <div class="card list-card">
+      <h2>Guesses (<span id="guessCount">0</span>)</h2>
+      <div id="guessList"></div>
+    </div>
+
+    <div class="card">
+      <h2>How to Play</h2>
+      <div class="legend"><span>Cold (Far)</span><div class="bar"></div><span>Hot (Near)</span></div>
+      <p style="font-size:12.5px; color:var(--text-dim); margin:10px 0 0; line-height:1.5; font-weight:600;">
+        Each guess will fly onto the map. The color shows how close you are to the secret target.<br><br>
+        <b>Green = Far away</b>, <b>Yellow = Getting close</b>, <b>Red = Very Hot!</b><br>
+        <i>*You can click any province to seamlessly zoom directly to it.</i>
+      </p>
+    </div>
+
+    <footer>
+      Boundaries from <a href="https://github.com/faeldon/philippines-json-maps" target="_blank" rel="noopener">philippines-json-maps</a> (PSGC 2023, PSA). Made for stream testing.
+    </footer>
+  </div>
+</div>
+
+<div id="flyLayer"></div>
+<div id="confettiLayer"></div>
+
+<script src="provinces-data.js"></script>
+<script src="gift-config.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
