@@ -1,0 +1,12 @@
+{
+  "name": "province-guesser-tiktok",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "start:tiktok": "node tiktok-server.js"
+  },
+  "dependencies": {
+    "tiktok-live-connector": "^2.4.4",
+    "ws": "^8.18.0"
+  }
+}
